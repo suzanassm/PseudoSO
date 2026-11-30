@@ -240,6 +240,10 @@ std::vector<FileOperationResult> FileSystem::execute_all(
             processes[operation.pid].pid != operation.pid) {
             results.push_back({number, false, "O processo " +
                                std::to_string(operation.pid) + " não existe."});
+        } else if (processes[operation.pid].state == State::REJECTED) {
+            results.push_back({number, false, "O processo " +
+                               std::to_string(operation.pid) +
+                               " foi rejeitado e não pode executar operações de arquivos."});
         } else if (operation.code == 0) {
             results.push_back(create_file(operation, number));
         } else {

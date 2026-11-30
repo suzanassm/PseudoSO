@@ -24,7 +24,8 @@ public:
     explicit FileSystem(std::istream& input);
 
     // Executa uma única vez, na ordem da entrada. PID corresponde ao índice
-    // da tabela, como no escalonador. Processos finalizados continuam válidos.
+    // da tabela, como no escalonador. Operações de REJECTED falham sem alterar
+    // o disco; processos finalizados continuam válidos.
     // Uma segunda chamada lança std::logic_error para impedir reexecução.
     std::vector<FileOperationResult> execute_all(
         const std::vector<Process>& processes);

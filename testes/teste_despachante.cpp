@@ -68,6 +68,44 @@ void test_arrival_order_and_rejection() {
     require(dispatcher.elapsed_ms() == 9, "Intervalo ocioso incorreto.");
 }
 
+void test_file_operations_after_rejection() {
+    // Usuário com 13 frames e tempo real com 9 nunca cabem nas suas regiões.
+    std::istringstream process_input(
+        "0,1,1,13,0,0,0,0\n0,0,1,9,0,0,0,0\n"
+        "0,1,1,1,0,0,0,0\n0,0,1,1,0,0,0,0\n");
+    auto processes = read_processes(process_input);
+    std::istringstream strings("1\n1\n1\n1\n");
+    MemoryManager memory(strings);
+    ResourceManager resources;
+    std::ostringstream output;
+    Dispatcher dispatcher(processes, memory, resources, output);
+    dispatcher.run();
+    require(processes[0].state == State::REJECTED &&
+            processes[1].state == State::REJECTED, "Pedidos impossíveis não foram rejeitados.");
+    require(processes[2].state == State::FINISHED &&
+            processes[3].state == State::FINISHED, "Processos válidos não finalizaram.");
+
+    // Operações rejeitadas não reservam nomes/blocos nem interrompem o lote.
+    std::istringstream file_input(
+        "6\n1\nX,4,2\n0,0,A,2\n2,0,A,2\n1,1,X\n2,1,X\n3,1,X\n"
+        "1,1,A\n2,1,A\n3,0,B,3\n0,1,B\n2,0,C,1\n");
+    FileSystem files(file_input);
+    const auto results = files.execute_all(processes);
+    const bool expected[] = {false, true, false, false, true, false, true, true, false, true};
+    require(results.size() == sizeof(expected) / sizeof(expected[0]),
+            "Quantidade de resultados incorreta após rejeição.");
+    for (std::size_t i = 0; i < results.size(); ++i) {
+        require(results[i].number == i + 1, "A rejeição alterou a ordem das operações.");
+        require(results[i].success == expected[i], "Resultado de operação incorreto após rejeição.");
+    }
+    for (std::size_t i : {0, 2, 5, 8}) {
+        require(results[i].message.find("rejeitado") != std::string::npos,
+                "Operação recusada não explicou a rejeição do processo.");
+    }
+    require(std::string(files.disk_map().begin(), files.disk_map().end()) == "BBBC00",
+            "Operações rejeitadas ou permissões após término alteraram o disco.");
+}
+
 void test_capacity() {
     std::vector<Process> processes;
     std::string strings;
@@ -112,6 +150,7 @@ int main() {
     test_example();
     test_resource_lifetime_and_memory_wait();
     test_arrival_order_and_rejection();
+    test_file_operations_after_rejection();
     test_capacity();
     test_invalid_table_and_empty();
     std::cout << "[OK] Despachante: exemplo completo, E/S, memória, chegadas, rejeição e capacidade.\n";
