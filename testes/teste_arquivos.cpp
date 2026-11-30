@@ -154,6 +154,41 @@ void test_empty_process_table() {
     require(disk_contents(system) == "00", "Uma tabela vazia autorizou uma operação.");
 }
 
+void test_rejected_processes_preserve_disk() {
+    std::vector<Process> processes = {
+        Process(0, 0, 1, 1, 13), Process(1, 0, 0, 1, 9)};
+    for (Process& process : processes) process.state = State::REJECTED;
+    std::istringstream input(
+        "6\n1\nX,2,2\n0,0,A,2\n1,0,B,1\n1,1,X\n0,1,Q\n");
+    FileSystem system(input);
+    const std::string before = disk_contents(system);
+    const auto results = system.execute_all(processes);
+    check_results(results, {false, false, false, false});
+    for (const FileOperationResult& result : results) {
+        require(result.message.find("rejeitado") != std::string::npos,
+                "A falha deve informar que o processo foi rejeitado.");
+    }
+    require(disk_contents(system) == before,
+            "Uma operação de processo rejeitado alterou o disco.");
+}
+
+void test_finished_processes_keep_permissions() {
+    std::vector<Process> processes = {
+        Process(0, 0, 1, 1, 1), Process(1, 0, 0, 1, 1)};
+    for (Process& process : processes) {
+        process.state = State::FINISHED;
+        process.remaining_ms = 0;
+    }
+    processes[0].priority = 3;
+    std::istringstream input(
+        "6\n1\nX,4,2\n0,0,A,2\n0,1,X\n1,1,X\n0,1,A\n1,0,B,2\n0,1,B\n0,0,C,2\n");
+    FileSystem system(input);
+    check_results(system.execute_all(processes),
+                  {true, false, true, true, true, false, true});
+    require(disk_contents(system) == "BBCC00",
+            "Processos finalizados perderam acesso ou as permissões foram alteradas.");
+}
+
 void test_sizes_and_full_disk() {
     std::istringstream input(
         "4\n0\n0,0,A,0\n0,0,B,-2\n0,0,C,5\n0,0,D,4\n0,0,E,1\n0,1,D\n0,0,F,4\n");
@@ -337,6 +372,8 @@ int main() {
         {"arquivo duplicado e arquivo inexistente", test_duplicate_creation_and_missing_file},
         {"PIDs inválidos", test_invalid_pids},
         {"tabela de processos vazia", test_empty_process_table},
+        {"processos rejeitados preservam o disco", test_rejected_processes_preserve_disk},
+        {"processos finalizados mantêm suas permissões", test_finished_processes_keep_permissions},
         {"tamanhos inválidos e disco cheio", test_sizes_and_full_disk},
         {"integração com escalonador e persistência", test_scheduler_integration_and_persistence},
         {"arquivo persiste após término do processo", test_file_persists_after_process_finishes},
