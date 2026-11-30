@@ -7,12 +7,12 @@ BUILD_DIR := build
 SOURCES := $(filter-out src/main.cpp,$(wildcard src/*.cpp))
 OBJECTS := $(patsubst src/%.cpp,$(BUILD_DIR)/%.o,$(SOURCES))
 LIBRARY := $(BUILD_DIR)/libpseudoso.a
-FILE_TEST := $(BUILD_DIR)/teste_arquivos
+TEST_NAMES := fila memoria arquivos recursos entrada_processos despachante
+TESTS := $(addprefix $(BUILD_DIR)/teste_,$(TEST_NAMES))
 
 .PHONY: all test test-files dispatcher clean
 
-# Enquanto o despachante não existe, compila os módulos como biblioteca.
-all: $(LIBRARY)
+all: dispatcher
 
 $(LIBRARY): $(OBJECTS)
 	$(AR) rcs $@ $^
@@ -21,15 +21,16 @@ $(BUILD_DIR)/%.o: src/%.cpp
 	mkdir -p $(BUILD_DIR)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c $< -o $@
 
-$(FILE_TEST): testes/teste_arquivos.cpp $(LIBRARY) include/arquivos.hpp include/processo.hpp include/fila.hpp
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< $(LIBRARY) $(LDFLAGS) $(LDLIBS) -o $@
+$(BUILD_DIR)/teste_%: testes/teste_%.cpp $(LIBRARY) $(wildcard include/*.hpp)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP $< $(LIBRARY) $(LDFLAGS) $(LDLIBS) -o $@
 
-test: test-files
+test: $(TESTS) dispatcher
+	@set -e; for test_binary in $(TESTS); do ./$$test_binary; done
+	sh testes/teste_cli.sh ./$(BUILD_DIR)/dispatcher
 
-test-files: $(FILE_TEST)
-	./$(FILE_TEST)
+test-files: $(BUILD_DIR)/teste_arquivos
+	./$(BUILD_DIR)/teste_arquivos
 
-# Disponível quando a Pessoa 3 adicionar src/main.cpp.
 dispatcher: $(BUILD_DIR)/dispatcher
 
 $(BUILD_DIR)/dispatcher: $(BUILD_DIR)/main.o $(LIBRARY)
@@ -38,4 +39,4 @@ $(BUILD_DIR)/dispatcher: $(BUILD_DIR)/main.o $(LIBRARY)
 clean:
 	$(RM) -r $(BUILD_DIR)
 
--include $(OBJECTS:.o=.d) $(BUILD_DIR)/main.d
+-include $(OBJECTS:.o=.d) $(BUILD_DIR)/main.d $(TESTS:=.d)
