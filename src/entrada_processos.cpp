@@ -47,7 +47,7 @@ Process parse_process(const std::string& line, int pid, std::size_t number) {
     return Process(pid, values[0], values[1], values[2], values[3],
                    {values[4] != 0, values[5] != 0, values[6] != 0, values[7] != 0});
 }
-} // namespace
+}
 
 std::vector<Process> read_processes(std::istream& input) {
     std::vector<std::string> lines;

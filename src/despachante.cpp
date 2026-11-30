@@ -99,7 +99,6 @@ void Dispatcher::run() {
         } else if (scheduler.has_work()) {
             throw std::logic_error("Processos aguardam recursos sem possibilidade de progresso.");
         } else if (next_arrival < arrivals.size()) {
-            // Intervalo ocioso: salta até a próxima chegada sem espera real.
             clock_ms = processes[arrivals[next_arrival]].arrival_ms;
         }
     }

@@ -7,7 +7,6 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 grep -F 'D D D Y 0 Z Z Z E E' "$work/output"
 grep -F 'P0 = 7 faltas de páginas' "$work/output"
 grep -F 'P1 = 15 faltas de páginas' "$work/output"
-# Valida o caminho real do main, argumentos e tratamento das três entradas.
 if "$binary" > "$work/output" 2> "$work/error"; then exit 1; fi
 grep -F 'Uso:' "$work/error"
 for position in 1 2 3; do

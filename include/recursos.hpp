@@ -5,18 +5,15 @@
 #include <array>
 #include <set>
 
-// Uma posição por dispositivo físico. A escolha de impressora/SATA é livre.
 enum class Device { SCANNER, PRINTER_1, PRINTER_2, MODEM, SATA_1, SATA_2 };
 
-// Usado exclusivamente pelo despachante sequencial. Consulta e reserva não
-// são acessadas por threads concorrentes. Preempção de CPU não libera E/S.
+// Acesso sequencial pelo despachante; preempção de CPU não libera E/S.
 class ResourceManager {
 public:
     ResourceManager();
     bool can_allocate(const Process& process) const;
     // Reserva todos os pedidos ou não altera nada. Não admite duplicatas.
     bool allocate(const Process& process);
-    // Idempotente: libera apenas os dispositivos do PID informado.
     void release(int pid);
     int owner(Device device) const;
 

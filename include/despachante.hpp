@@ -8,14 +8,12 @@
 #include <ostream>
 #include <vector>
 
-// Integra chegadas e admissão com o escalonador existente, em tempo simulado.
-// A tabela permanece completa, com PID == índice, inclusive após o término.
-// Objetos referenciados devem permanecer válidos durante toda a execução.
+// Preserva PID == índice e processos finalizados na tabela compartilhada.
 class Dispatcher {
 public:
     Dispatcher(std::vector<Process>& processes, MemoryManager& memory,
                ResourceManager& resources, std::ostream& output);
-    void run(); // Uma execução por instância; falhas lançam exceção.
+    void run(); // Uma execução por instância.
     long long elapsed_ms() const;
 
 private:

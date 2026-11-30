@@ -11,7 +11,7 @@ bool ResourceManager::select_devices(const Process& process,
     const ResourceRequest& request = process.resources;
     if (process.is_realtime() &&
         (request.scanner || request.printer || request.modem || request.sata)) return false;
-    // Categorias: scanner, impressora, modem e SATA; cada pedido usa uma unidade.
+    // Intervalos de índices para scanner, impressoras, modem e SATA.
     const bool requested[] = {request.scanner, request.printer, request.modem, request.sata};
     const int first[] = {0, 1, 3, 4};
     const int last[] = {1, 3, 4, 6};

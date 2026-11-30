@@ -6,9 +6,7 @@
 #include <string>
 #include <vector>
 
-// PID corresponde à linha (a partir de zero). Erros lançam runtime_error
-// com o número da linha. Linhas vazias finais são toleradas, internas não.
-// Frames positivos que excedam a região serão rejeitados pelo despachante.
+// Pedidos de frames maiores que a região são rejeitados pelo despachante.
 std::vector<Process> read_processes(std::istream& input);
 std::vector<Process> read_processes(const std::string& input_path);
 
