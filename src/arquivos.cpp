@@ -190,7 +190,7 @@ FileOperationResult FileSystem::create_file(const FileOperation& operation,
     }
     const int first_block = find_first_fit(operation.block_count);
     if (first_block == -1) {
-        return {number, false, prefix + " (falta de espaço contíguo)."};
+        return {number, false, prefix + " (falta de espaço)."};
     }
 
     files.emplace(operation.name,
